@@ -1,0 +1,103 @@
+# planetwright
+
+Give it a number and it builds a planet. It draws tectonic plates and sets them moving, then works out where
+continents sit, where mountains and trenches form, how old and deep the sea floor is, and where the sea comes to.
+
+![A map of planet 7](docs/images/planet-7-map.png)
+
+The planets are plausible, not simulated through time. The rules and most numbers come from published studies of
+Earth, some numbers are tuned so that planets come out Earth-like, and [docs/SCIENCE.md](docs/SCIENCE.md) says which.
+
+## Try it
+
+You need Python 3.10 or later. Download this repository (the green **Code** button, then **Download ZIP**), unpack it,
+and in a terminal in its folder run:
+
+```
+python -m pip install .
+planetwright 7
+```
+
+About ten seconds later there is a folder `planet-7` with:
+
+| File | What it holds |
+|---|---|
+| `map.png` | a map of the whole planet |
+| `globe.png` | the planet from space |
+| `height.png` | a 16-bit grey height map for other programs; `summary.json` says which heights black and white stand for |
+| `planet.npz` | every number, for Python |
+| `summary.json` | land share, highest and deepest points, plate count and more |
+
+Change the number for another planet. `planetwright 7 --level 7` gives the same planet in finer detail, and
+`planetwright --help` lists the rest.
+
+## Change the planet
+
+Every number is in [earthlike.json](src/planetwright/data/earthlike.json). Write a file with only what you want to
+change, say `wet.json`:
+
+```json
+{"planet": {"ocean_volume_m3": 1.6e18}, "continents": {"share": 0.35}}
+```
+
+and run `planetwright 7 --settings wet.json`. The rules expect plates that move and a sea that covers its floor. A
+planet that breaks them, such as one with half of Earth's water, is refused with a reason.
+
+## Use it from Python
+
+```python
+from planetwright import build_planet
+
+planet = build_planet(seed=7, level=6)
+planet.elevation_m        # one height above the sea for each cell, in metres
+planet.mesh.points        # each cell's direction from the planet's centre
+planet.plate, planet.kind, planet.age_myr, planet.thickness_m
+planet.summary()
+```
+
+## How like Earth is it?
+
+On 20 seeds chosen before the planets were made, the middle value of each measure came inside the range set for it
+beforehand:
+
+| Measure | Earth | Middle of 20 planets | Range allowed |
+|---|---|---|---|
+| Land's share of the surface | 27.7% | 26.6% | ± 4 points |
+| Lowest 1% of the surface lies below | −5,863 m | −5,965 m | ± 500 m |
+| Middle height | −3,300 m | −3,176 m | ± 500 m |
+| Highest 5% lies above | 1,031 m | 875 m | ± 500 m |
+| Highest 1% lies above | 2,301 m | 2,371 m | ± 500 m |
+| Mean age of the sea floor | 64 million years | 56 million years | ± 15 |
+| Sea floor made each year | 3.4 km² | 3.6 km² | ± 1 |
+
+That is a fair test of the middle planet and not of each one: single planets differ from Earth by more. Several
+settings were tuned to Earth on other seeds first, so it does not show that the rules are right.
+
+**What it does not do yet:** rivers, erosion, climate, ice, or any history. Seas inside continents are low ground
+below sea level. The highest cells are averages over about 120 km, so there are no single peaks.
+
+## The same number, the same planet
+
+On one computer with the same versions of Python's libraries, a seed always gives the same planet, to the last bit. On
+another kind of computer with the same versions, heights differ by less than a metre.
+
+Other versions of SciPy can give a **different** planet for some seeds: 7 of the 20 test seeds did between SciPy 1.15.3
+and 1.18.1. A few cells on plate edges can go to either of two plates, SciPy's solver picks one, and its choice has
+changed. If you need the same planet everywhere, install the versions the tests are made with:
+
+```
+python -m pip install ".[exact]"
+```
+
+That works on Python 3.10 to 3.13.
+
+## Taking part
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to run the tests and lists good first jobs.
+
+This code and its documents were written almost entirely by an AI assistant (Claude), under a person's direction. No
+specialist has reviewed them. The tests compare the planets with those of an earlier program that this one was
+rewritten from.
+
+The code is under the [MIT licence](LICENSE). One data file is by others and under CC BY 4.0: see
+[THIRD_PARTY.md](THIRD_PARTY.md).

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "planetwright"
+version = "0.1.0"
+description = "Builds plausible Earth-like planets from a seed: plates, continents, mountains, sea floor and a sea."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY.md"]
+keywords = ["planet", "procedural generation", "plate tectonics", "worldbuilding", "terrain"]
+classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Python :: 3", "Topic :: Scientific/Engineering"]
+dependencies = ["numpy>=2.0", "scipy>=1.15"]
+
+[project.optional-dependencies]
+exact = ["numpy==2.2.6", "scipy==1.15.3"]
+test = ["pytest>=8"]
+
+[project.scripts]
+planetwright = "planetwright.cli:main"
+
+[tool.setuptools.package-data]
+planetwright = ["data/*"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]

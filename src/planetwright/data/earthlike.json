@@ -1,0 +1,245 @@
+{
+  "name": "earthlike",
+  "about": "Settings for Earth-like planets. Lengths are in metres, times in millions of years and masses in kilograms unless a name says otherwise. docs/SCIENCE.md gives the source of every number. Numbers marked there as tuned to Earth should not be expected to hold for a very different planet.",
+  "planet": {
+    "radius_m": 6371000.0,
+    "ocean_volume_m3": 1.3324e+18
+  },
+  "plates": {
+    "large_count": 7,
+    "large_share": 0.8,
+    "large_concentration": 10.13238,
+    "small_count": 41,
+    "small_exponent": 0.25,
+    "smallest_sr": 0.002,
+    "placement_tries": 64,
+    "draw_budget": 10000000,
+    "warp": {
+      "waves": 64,
+      "lowest": 0.5,
+      "highest": 6.0,
+      "slope": 1.0,
+      "amplitude_rad": 0.08
+    }
+  },
+  "motions": {
+    "median_m_per_yr": 0.04,
+    "factor": 2.0,
+    "threshold_m_per_yr": 0.005,
+    "step_faces_at_level_6": 8
+  },
+  "continents": {
+    "share": 0.41,
+    "count": 7,
+    "carrier_fill_bound": 0.6,
+    "size_concentration": 1.5,
+    "warp": {
+      "waves": 64,
+      "lowest": 0.5,
+      "highest": 4.0,
+      "slope": 1.0,
+      "amplitude_rad": 0.2
+    },
+    "edge": {
+      "waves": 96,
+      "lowest": 1.0,
+      "highest": 20.0,
+      "slope": 0.8,
+      "amplitude": 0.25
+    }
+  },
+  "crust": {
+    "thickness_mean_m": 38968.6170912281,
+    "thickness_sd_m": 4295.019210542743,
+    "thickness_noise": {
+      "waves": 64,
+      "lowest": 0.5,
+      "highest": 8.0,
+      "slope": 1.0
+    },
+    "oceanic_m": 7100,
+    "least_m": 5000
+  },
+  "belts": {
+    "closing_for_ceiling_m_per_yr": 0.05,
+    "saturation_m": 90000.0,
+    "collision": {
+      "width_m": 713981.8904199125,
+      "ceiling_m": 30000
+    },
+    "andean": {
+      "width_m": 535486.4178149344,
+      "ceiling_m": 25000
+    },
+    "arc": {
+      "width_m": 150000,
+      "thickness_m": 22000,
+      "least_gain_m": 3000
+    },
+    "trench": {
+      "width_m": 60000,
+      "depth_m": 2500
+    },
+    "rift": {
+      "half_width_m": 100000,
+      "thickness_m": 25000
+    }
+  },
+  "columns": {
+    "alpha": 3e-05,
+    "conductivity_w_m_k": 2.25,
+    "heat_w_m3": 9e-07,
+    "potential_c": 1280,
+    "adiabat_c_per_m": 0.0004,
+    "rho_slm0": 3311,
+    "ridge_water_m": 2750,
+    "rho_water": 1030,
+    "correction_kg_m3": 4.05,
+    "correction_from_m": 6500,
+    "correction_to_m": 125000,
+    "crust_reference_kg_m3": 2835,
+    "crust_reference_m": 35000,
+    "fit_range_m": [25000, 50000],
+    "reference_crust_m": 35000,
+    "reference_lithosphere_m": 125000,
+    "reference_depletion": -10,
+    "crust_density_slope_kg_m3_per_km": 10.178028106689453,
+    "heat_upper_crust_m": 35000,
+    "heat_lower_crust_w_m3": 4e-07,
+    "lithosphere_slope_km_per_myr": 0.04,
+    "lithosphere_intercept_km": 93.6,
+    "level_below_reference_m": 75.96755740403073,
+    "table_m": [5000, 95000, 100],
+    "age_classes": [
+      {
+        "name": "Archean 3.6-2.95 Ga",
+        "share": 0.112,
+        "mid_age_myr": 3275
+      },
+      {
+        "name": "Archean 2.95-2.55 Ga",
+        "share": 0.059,
+        "mid_age_myr": 2750
+      },
+      {
+        "name": "early Proterozoic 2.55-1.75 Ga",
+        "share": 0.121,
+        "mid_age_myr": 2150
+      },
+      {
+        "name": "middle Proterozoic 1.75-1.15 Ga",
+        "share": 0.077,
+        "mid_age_myr": 1450
+      },
+      {
+        "name": "late Proterozoic 1.15 Ga-750 Ma",
+        "share": 0.094,
+        "mid_age_myr": 950
+      },
+      {
+        "name": "late Proterozoic 750-550 Ma",
+        "share": 0.117,
+        "mid_age_myr": 650
+      },
+      {
+        "name": "Palaeozoic 550-350 Ma",
+        "share": 0.12,
+        "mid_age_myr": 450
+      },
+      {
+        "name": "Mesozoic-Cenozoic 350-0 Ma",
+        "share": 0.3,
+        "mid_age_myr": 175
+      }
+    ]
+  },
+  "margins": {
+    "width_m": 662795.4817508596,
+    "edge_crust_m": 10000,
+    "stretching": {
+      "a_m": 125000,
+      "t1_c": 1333,
+      "alpha": 3.28e-05,
+      "kappa_m2_s": 1e-06,
+      "rho_m": 3330,
+      "rho_c": 2800,
+      "rho_w": 1030,
+      "seconds_per_myr": 31557600000000.0
+    }
+  },
+  "relief": {
+    "half_km": 375.0,
+    "waves": 64,
+    "scale": 0.9187824220468997,
+    "quantiles_m": [
+      -1609.240409257843, -709.2404092578431, -549.2404092578431, -479.24040925784306,
+      -429.24040925784306, -399.24040925784306, -379.24040925784306, -359.24040925784306,
+      -359.24040925784306, -349.24040925784306, -339.24040925784306, -329.24040925784306,
+      -329.24040925784306, -319.24040925784306, -309.24040925784306, -299.24040925784306,
+      -299.24040925784306, -289.24040925784306, -279.24040925784306, -279.24040925784306,
+      -269.24040925784306, -269.24040925784306, -259.24040925784306, -249.24040925784306,
+      -249.24040925784306, -239.24040925784306, -239.24040925784306, -229.24040925784306,
+      -229.24040925784306, -219.24040925784306, -219.24040925784306, -209.24040925784306,
+      -199.24040925784306, -199.24040925784306, -189.24040925784306, -179.24040925784306,
+      -179.24040925784306, -169.24040925784306, -159.24040925784306, -149.24040925784306,
+      -149.24040925784306, -139.24040925784306, -129.24040925784306, -129.24040925784306,
+      -119.24040925784306, -109.24040925784306, -99.24040925784306, -99.24040925784306,
+      -89.24040925784306, -79.24040925784306, -79.24040925784306, -69.24040925784306, -59.240409257843055,
+      -49.240409257843055, -49.240409257843055, -39.240409257843055, -29.240409257843055,
+      -19.240409257843055, -19.240409257843055, -9.240409257843055, 0.759590742156945, 10.759590742156945,
+      20.759590742156945, 30.759590742156945, 30.759590742156945, 40.759590742156945, 50.759590742156945,
+      60.759590742156945, 70.75959074215694, 80.75959074215694, 90.75959074215694, 100.75959074215694,
+      110.75959074215694, 120.75959074215694, 130.75959074215694, 150.75959074215694, 160.75959074215694,
+      180.75959074215694, 190.75959074215694, 210.75959074215694, 230.75959074215694, 240.75959074215694,
+      260.75959074215694, 290.75959074215694, 310.75959074215694, 340.75959074215694, 360.75959074215694,
+      400.75959074215694, 430.75959074215694, 470.75959074215694, 510.75959074215694, 550.7595907421569,
+      590.7595907421569, 640.7595907421569, 690.7595907421569, 740.7595907421569, 800.7595907421569,
+      870.7595907421569, 960.7595907421569, 1112.0827711910863, 2370.759590742157
+    ]
+  },
+  "sea_floor": {
+    "depth_law": {
+      "ridge_m": 2600,
+      "root_m": 365,
+      "switch_myr": 20,
+      "asymptote_m": 5651,
+      "amplitude_m": 2473,
+      "rate_per_myr": 0.0278
+    },
+    "level_m": 136.77990113760274,
+    "plateaus": {
+      "part": 0.07332556706061878,
+      "count": 48,
+      "height_m": 1542.430338077438,
+      "candidates": 768
+    },
+    "sediment": {
+      "predictor": {
+        "coefficients": [5.37, 0.44, -0.15, -0.24, -0.06, 0.01, 0.07, -0.33],
+        "age_mean_myr": 60.2,
+        "age_sd_myr": 43.5,
+        "distance_mean_km": 1878.2,
+        "distance_sd_km": 1076.8,
+        "age_limit_myr": 200,
+        "distance_limit_km": 3000
+      },
+      "load": {
+        "phi0": 0.61,
+        "lambda_m": 3900,
+        "rho_grain": 2650,
+        "rho_ast": 3200,
+        "rho_w": 1030
+      },
+      "near_zone_m": 2183,
+      "far_zone_m": 404,
+      "margin_m": 3044,
+      "near_zone_km": 200,
+      "trench_below_m": -1.0
+    },
+    "roughness": {
+      "rms_m": 540,
+      "lowest_degree": 2,
+      "highest_degree": 40
+    }
+  }
+}

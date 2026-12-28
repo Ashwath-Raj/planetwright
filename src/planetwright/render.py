@@ -1,0 +1,83 @@
+"""Pictures and height maps of a finished planet, as PNG files. Colours show height alone: there is no climate yet."""
+from __future__ import annotations
+
+import struct
+import zlib
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+# height above the sea in m, then red, green and blue
+_COLOURS = np.array([(-11000, 8, 20, 48), (-6000, 14, 40, 84), (-4500, 24, 66, 120), (-3000, 44, 98, 156), (-1000, 84, 146, 190),
+                     (-200, 134, 188, 214), (-1, 172, 214, 226), (0, 98, 138, 84), (300, 134, 160, 96), (800, 184, 180, 122),
+                     (1500, 178, 146, 100), (2500, 146, 110, 84), (4000, 178, 166, 160), (6000, 246, 246, 246)], dtype=float)
+
+
+def map_directions(width: int) -> np.ndarray:
+    """The direction of each pixel of a map twice as wide as it is high, with north at the top."""
+    height = width//2
+    lon = (np.arange(width) + 0.5)/width*2.0*np.pi - np.pi
+    lat = np.pi/2.0 - (np.arange(height) + 0.5)/height*np.pi
+    lon, lat = np.meshgrid(lon, lat)
+    return np.stack([np.cos(lat)*np.cos(lon), np.cos(lat)*np.sin(lon), np.sin(lat)], axis=-1)
+
+
+def globe_directions(size: int, longitude: float = 0.0, latitude: float = 20.0) -> np.ndarray:
+    """The direction of each pixel of a globe seen from far above a place; nan outside the globe."""
+    axis = (np.arange(size) + 0.5)/size*2.1 - 1.05
+    x, y = np.meshgrid(axis, -axis)
+    with np.errstate(invalid="ignore"):
+        z = np.sqrt(1.0 - x*x - y*y)
+    lon, lat = np.radians(longitude), np.radians(latitude)
+    east = np.array([-np.sin(lon), np.cos(lon), 0.0])
+    up = np.array([np.cos(lat)*np.cos(lon), np.cos(lat)*np.sin(lon), np.sin(lat)])
+    return x[..., None]*east + y[..., None]*np.cross(up, east) + z[..., None]*up
+
+
+def sample(planet, directions, values=None) -> np.ndarray:
+    """A quantity of the planet, its elevation unless another is given, blended between the three nearest cells."""
+    values = planet.elevation_m if values is None else values
+    flat = directions.reshape(-1, 3)
+    seen = np.isfinite(flat[:, 0])
+    distance, cell = cKDTree(planet.mesh.points).query(flat[seen], k=3)
+    weight = 1.0/np.maximum(distance, 1e-9)**2
+    out = np.full(len(flat), np.nan)
+    out[seen] = (values[cell]*weight).sum(axis=1)/weight.sum(axis=1)
+    return out.reshape(directions.shape[:-1])
+
+
+def picture(planet, directions) -> np.ndarray:
+    """A coloured picture, shaded as if lit from the upper left."""
+    height = sample(planet, directions)
+    seen = np.isfinite(height)
+    filled = np.where(seen, height, 0.0)
+    colour = np.stack([np.interp(filled, _COLOURS[:, 0], _COLOURS[:, i]) for i in (1, 2, 3)], axis=-1)
+    down, right = np.gradient(filled)
+    metres = 2.0*np.pi*planet.mesh.radius_m/directions.shape[1]      # about one pixel on the ground
+    slope = (right + down)/metres*np.where(filled > 0.0, 35.0, 12.0)
+    colour *= (1.0 + 0.35*np.tanh(slope))[..., None]
+    colour[~seen] = 255.0
+    return np.clip(colour, 0.0, 255.0).astype(np.uint8)
+
+
+def height_map(planet, width: int):
+    """A 16-bit grey map of height, and the heights in m above the sea that black and white stand for."""
+    height = sample(planet, map_directions(width))
+    low, high = float(height.min()), float(height.max())
+    return np.round((height - low)/(high - low)*65535.0).astype(np.uint16), low, high
+
+
+def write_png(path, pixels) -> None:
+    """Write an array as a PNG: (rows, columns, 3) of 8 bits for colour, or (rows, columns) of 16 bits for grey."""
+    grey = pixels.ndim == 2 and pixels.dtype == np.uint16
+    if not grey and not (pixels.ndim == 3 and pixels.shape[2] == 3 and pixels.dtype == np.uint8):
+        raise ValueError("a picture is 8-bit red, green and blue, or 16-bit grey")
+    rows = pixels.astype(">u2") if grey else pixels
+    raw = np.frombuffer(rows.tobytes(), dtype=np.uint8).reshape(len(pixels), -1)
+    data = np.concatenate([np.zeros((len(pixels), 1), dtype=np.uint8), raw], axis=1).tobytes()
+
+    def chunk(name, body):
+        return struct.pack(">I", len(body)) + name + body + struct.pack(">I", zlib.crc32(name + body))
+    header = struct.pack(">IIBBBBB", pixels.shape[1], pixels.shape[0], 16 if grey else 8, 0 if grey else 2, 0, 0, 0)
+    with open(path, "wb") as out:
+        out.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(data, 6)) + chunk(b"IEND", b""))
