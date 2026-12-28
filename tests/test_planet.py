@@ -94,6 +94,34 @@ def test_more_water_less_land(planet):
     assert np.array_equal(wetter.plate, planet.plate)
 
 
+@pytest.mark.parametrize("changes, message", [
+    ({"plates": {"large_count": 0}}, "plates.large_count"),
+    ({"plates": {"small_count": 2.5}}, "plates.small_count"),
+    ({"plates": {"small_count": 1, "large_share": 0.99}}, "plates.small_count"),
+    ({"plates": {"large_share": 0.1}}, "plates.large_share"),
+    ({"plates": {"large_count": 4, "small_count": 4, "large_share": 0.5}}, "plates.large_share"),
+    ({"plates": {"smallest_sr": 0.07}}, "plates.smallest_sr"),
+    ({"plates": {"large_count": 1, "large_share": 0.75, "small_count": 4,
+                 "smallest_sr": FOUR_PI/16}}, "plates.smallest_sr"),
+    ({"continents": {"share": 0.7}}, "continents.carrier_fill_bound"),
+    ({"belts": {"saturation_m": 60000}}, "belts.collision.ceiling_m"),
+    ({"belts": {"andean": {"ceiling_m": 46000}}}, "belts.andean.ceiling_m"),
+])
+def test_impossible_settings_fail_before_the_draw(changes, message):
+    with pytest.raises(ValueError, match=message) as error:
+        load_settings(changes)
+    assert not isinstance(error.value, Refused)
+
+
+def test_settings_are_checked_after_merging_a_file(tmp_path):
+    path = tmp_path/"world.json"
+    path.write_text(json.dumps({"continents": {"share": 0.7, "carrier_fill_bound": 0.7},
+                                "belts": {"saturation_m": 100000, "andean": {"ceiling_m": 46000}}}))
+    settings = load_settings(path)
+    assert settings["continents"]["share"] == 0.7
+    assert settings["belts"]["andean"]["ceiling_m"] == 46000
+
+
 def test_a_planet_too_dry_is_refused():
     with pytest.raises(Refused, match="above the sea"):
         build_planet(8, level=4, settings={"planet": {"ocean_volume_m3": 1e16}})
