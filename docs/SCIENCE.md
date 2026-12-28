@@ -67,6 +67,13 @@ method and the ridge's densities are from Theunissen and others 2022.
 
 The sea level is then the one at which the hollows hold the planet's water, 1.33 billion km³ by default.
 
+## Coastlines
+
+A face lies on the coast when exactly one of its cells is above sea level. The lines follow these faces, so they
+can differ a little from the colours on the map, which blends heights. Lines are cut at 180° longitude as
+[GeoJSON recommends](https://www.rfc-editor.org/rfc/rfc7946.html#section-3.1.9). The cut is where the shorter
+great-circle arc between the two corners meets the antimeridian.
+
 ## Known limits
 
 - The planet's gravity is not a setting. Trench depths, ridge densities and the rest are Earth's, whatever the radius.

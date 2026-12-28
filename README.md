@@ -31,6 +31,10 @@ About ten seconds later there is a folder `planet-7` with:
 Change the number for another planet. `planetwright 7 --level 7` gives the same planet in finer detail, and
 `planetwright --help` lists the rest.
 
+To trace the coasts, run `planetwright 7 --coasts`. This also writes `coasts.geojson`, a collection of lines
+in longitude and latitude. Each line follows the edges of the land cells. At the edge of the map it stops and
+resumes on the other side. Changing `--width` only changes the pictures. Use `--level` for a finer coastline.
+
 ## Change the planet
 
 Every number is in [earthlike.json](src/planetwright/data/earthlike.json). Write a file with only what you want to
