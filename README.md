@@ -95,9 +95,8 @@ That works on Python 3.10 to 3.13.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to run the tests and lists good first jobs.
 
-This code and its documents were written almost entirely by an AI assistant (Claude), under a person's direction. No
-specialist has reviewed them. The tests compare the planets with those of an earlier program that this one was
-rewritten from.
+No specialist has reviewed the science yet. The tests compare the planets with those of an earlier program that this one
+was rewritten from.
 
 The code is under the [MIT licence](LICENSE). One data file is by others and under CC BY 4.0: see
 [THIRD_PARTY.md](THIRD_PARTY.md).
