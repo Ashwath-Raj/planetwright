@@ -36,12 +36,15 @@ def main(argv=None) -> int:
     render.write_png(out/"globe.png", render.picture(planet, render.globe_directions(args.width//2)))
     grey, low, high = render.height_map(planet, args.width)
     render.write_png(out/"height.png", grey)
+    age_picture, oldest = render.seafloor_age_picture(planet, render.map_directions(args.width))
+    render.write_png(out/"seafloor-age.png", age_picture)
     planet.save(out/"planet.npz")
     summary = dict(planet.summary(), seed=args.seed, level=args.level, version=__version__, digest=planet.digest(),
-                   height_map={"black_is_m": low, "white_is_m": high})
+                   height_map={"black_is_m": low, "white_is_m": high},
+                   seafloor_age_map={"oldest_myr": oldest})
     (out/"summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print("Land covers %.0f%% of it, and its highest cell stands %.0f m above the sea." % (100*summary["land_share"], summary["highest_m"]))
-    print("Written to %s: map.png, globe.png, height.png, planet.npz and summary.json." % out)
+    print("Written to %s: map.png, globe.png, height.png, seafloor-age.png, planet.npz and summary.json." % out)
     return 0
 
 

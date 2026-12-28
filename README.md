@@ -24,6 +24,7 @@ About ten seconds later there is a folder `planet-7` with:
 |---|---|
 | `map.png` | a map of the whole planet |
 | `globe.png` | the planet from space |
+| `seafloor-age.png` | sea-floor age: red (0 Myr) to blue (oldest on the planet, recorded as `seafloor_age_map.oldest_myr` in `summary.json`); grey where no age exists |
 | `height.png` | a 16-bit grey height map for other programs; `summary.json` says which heights black and white stand for |
 | `planet.npz` | every number, for Python |
 | `summary.json` | land share, highest and deepest points, plate count and more |

@@ -1,6 +1,7 @@
 import json
 import struct
 import zlib
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -47,12 +48,42 @@ def test_globe_has_a_white_surround(planet):
     assert (globe[0, 0] == 255).all() and not (globe[32, 32] == 255).all()
 
 
+def test_seafloor_age_map_masks_land_and_ignores_nan_neighbours():
+    planet = SimpleNamespace(
+        mesh=SimpleNamespace(points=np.array([[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]])),
+        age_myr=np.array([0., 100., np.nan]),
+    )
+    directions = np.array([[[1., 0., 0.], [0.8, 0.6, 0.], [0., 1., 0.], [0., 0., 1.]]])
+    pixels, max_age = render.seafloor_age_picture(planet, directions)
+    assert max_age == 100
+    assert pixels.dtype == np.uint8 and pixels.shape == (1, 4, 3)
+    assert tuple(pixels[0, 0]) == (220, 60, 40)
+    assert tuple(pixels[0, 2]) == (30, 80, 180)
+    assert tuple(pixels[0, 3]) == (220, 220, 220)
+    assert not np.array_equal(pixels[0, 1], pixels[0, 3])
+    assert 30 < pixels[0, 1, 0] < 220  # finite blend beside the non-seafloor cell
+
+
+def test_seafloor_age_map_no_finite_ages():
+    planet = SimpleNamespace(
+        mesh=SimpleNamespace(points=np.eye(3)), age_myr=np.full(3, np.nan),
+    )
+    pixels, max_age = render.seafloor_age_picture(planet, np.eye(3)[None, ...])
+    assert max_age == 0
+    assert (pixels == 220).all()
+
+
 def test_command(tmp_path, capsys):
     (tmp_path/"s.json").write_text('{"continents": {"share": 0.3}}')
     out = tmp_path/"planet"
     assert main(["8", "--level", "4", "--out", str(out), "--width", "200", "--settings", str(tmp_path/"s.json")]) == 0
-    assert sorted(p.name for p in out.iterdir()) == ["globe.png", "height.png", "map.png", "planet.npz", "summary.json"]
+    assert sorted(p.name for p in out.iterdir()) == ["globe.png", "height.png", "map.png", "planet.npz", "seafloor-age.png", "summary.json"]
     summary = json.loads((out/"summary.json").read_text())
+    age_pixels = read_png(out/"seafloor-age.png")
+    assert age_pixels.shape == (100, 200, 3)
+    assert summary["seafloor_age_map"]["oldest_myr"] > 0
+    assert (age_pixels == 220).all(axis=-1).any()
+    assert (~(age_pixels == 220).all(axis=-1)).any()
     with np.load(out/"planet.npz") as saved:
         assert saved["elevation_m"].max() == summary["highest_m"] and int(saved["seed"]) == 8
         assert json.loads(str(saved["settings"]))["continents"]["share"] == 0.3
