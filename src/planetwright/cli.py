@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from . import Refused, __version__, build_planet, render
+from .coasts import coastlines
 
 
 def main(argv=None) -> int:
@@ -16,6 +17,7 @@ def main(argv=None) -> int:
     parser.add_argument("--settings", type=Path, help="a JSON file with the settings to change")
     parser.add_argument("--out", type=Path, help="the folder to write to (default: planet-SEED)")
     parser.add_argument("--width", type=int, default=2048, help="the maps' width in pixels (default 2048)")
+    parser.add_argument("--coasts", action="store_true", help="write the outline of coasts to coasts.geojson")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
     if args.width < 16:
@@ -41,7 +43,11 @@ def main(argv=None) -> int:
                    height_map={"black_is_m": low, "white_is_m": high})
     (out/"summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print("Land covers %.0f%% of it, and its highest cell stands %.0f m above the sea." % (100*summary["land_share"], summary["highest_m"]))
-    print("Written to %s: map.png, globe.png, height.png, planet.npz and summary.json." % out)
+    files = "map.png, globe.png, height.png, planet.npz"
+    if args.coasts:
+        (out/"coasts.geojson").write_text(json.dumps(coastlines(planet), allow_nan=False) + "\n", encoding="utf-8")
+        files += ", coasts.geojson"
+    print("Written to %s: %s and summary.json." % (out, files))
     return 0
 
 
