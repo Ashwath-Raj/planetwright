@@ -18,6 +18,9 @@ three minutes.
 - **A change that moves planets must say so.** Any change to the order of random draws, or to arithmetic, can change
   every planet. The tests in `tests/test_reference.py` will show it. Such a change needs a reason and a new version
   number, and it makes the reference file again.
+- **Run `python tools/make_reference.py` to make the reference file again.** It needs the exact versions from the
+  `exact` extra (`numpy==2.2.6`, `scipy==1.15.3`) and stops and says why with any other version. `python
+  tools/make_reference.py --list` only lists the planets that moved and by how much, and writes nothing.
 - **Every new number needs a source** in [docs/SCIENCE.md](docs/SCIENCE.md), or an honest "chosen" or "tuned".
 - Refuse a planet that breaks a rule rather than patching it.
 
