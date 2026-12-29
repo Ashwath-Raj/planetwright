@@ -22,6 +22,7 @@ from .sphere import ARC, CONTINENTAL, CONVERGENT, OCEANIC, Refused, arc_km, near
 REFERENCE_LEVEL = 6                              # plates and continents are laid out here, whatever level is asked for
 _RELIEF_STREAM = (20261111, 7)                   # with the planet's seed, the seed of the relief's waves
 _HALF_CORRELATION = 1.8954942670339809           # where sin(x)/x is a half
+_FILE_FORMAT = 2                                 # .npz layout with height_m, sea_level_m and plate rotations
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ class Planet:
     boundary_kind: np.ndarray         # -1 closing, 0 sliding, 1 opening
     opening_m_per_yr: np.ndarray
     sliding_m_per_yr: np.ndarray
+    rotation_rad_per_yr: np.ndarray   # each plate's rotation
     settings: dict = field(repr=False)
 
     @property
@@ -80,12 +82,33 @@ class Planet:
         return out.hexdigest()
 
     def save(self, path) -> None:
-        """Write everything to one .npz file, which `numpy.load` reads."""
+        """Write everything to one .npz file, which `load_planet` or `numpy.load` reads."""
         m = self.mesh
-        np.savez_compressed(path, seed=self.seed, level=m.level, radius_m=m.radius_m, points=m.points, area_m2=m.area_m2, faces=m.faces,
-                            plate=self.plate, kind=self.kind, thickness_m=self.thickness_m, age_myr=self.age_myr, elevation_m=self.elevation_m,
-                            boundary_face=self.boundary_face, boundary_kind=self.boundary_kind, opening_m_per_yr=self.opening_m_per_yr,
-                            sliding_m_per_yr=self.sliding_m_per_yr, settings=json.dumps(self.settings))
+        np.savez_compressed(path, format_version=_FILE_FORMAT, seed=self.seed, level=m.level, radius_m=m.radius_m, points=m.points,
+                            area_m2=m.area_m2, faces=m.faces, plate=self.plate, kind=self.kind, thickness_m=self.thickness_m, age_myr=self.age_myr,
+                            height_m=self.height_m, sea_level_m=self.sea_level_m, elevation_m=self.elevation_m, boundary_face=self.boundary_face,
+                            boundary_kind=self.boundary_kind, opening_m_per_yr=self.opening_m_per_yr, sliding_m_per_yr=self.sliding_m_per_yr,
+                            rotation_rad_per_yr=self.rotation_rad_per_yr, settings=json.dumps(self.settings))
+
+
+def load_planet(path) -> Planet:
+    """Read back a planet written by `Planet.save`. Raises ValueError for files from older versions or with another mesh."""
+    with np.load(path, allow_pickle=False) as saved:
+        if "format_version" not in saved:
+            raise ValueError("this planet file was saved by an older version of planetwright, before heights, sea level and "
+                             "plate rotations were stored; build the planet again and save it")
+        version = int(saved["format_version"])
+        if version != _FILE_FORMAT:
+            raise ValueError("planet file format %d is not supported; this version reads format %d" % (version, _FILE_FORMAT))
+        level, radius = int(saved["level"]), float(saved["radius_m"])
+        mesh = unit_mesh(level).scaled(radius)
+        if not np.array_equal(mesh.points, saved["points"]) or not np.array_equal(mesh.faces, saved["faces"]):
+            raise ValueError("the mesh in this planet file does not match level %d" % level)
+        return Planet(seed=int(saved["seed"]), mesh=mesh, plate=saved["plate"], kind=saved["kind"], thickness_m=saved["thickness_m"],
+                      age_myr=saved["age_myr"], height_m=saved["height_m"], sea_level_m=float(saved["sea_level_m"]),
+                      boundary_face=saved["boundary_face"], boundary_kind=saved["boundary_kind"], opening_m_per_yr=saved["opening_m_per_yr"],
+                      sliding_m_per_yr=saved["sliding_m_per_yr"], rotation_rad_per_yr=saved["rotation_rad_per_yr"],
+                      settings=json.loads(str(saved["settings"])))
 
 
 @lru_cache(maxsize=2)
@@ -132,7 +155,7 @@ def build_planet(seed: int, level: int = 6, settings=None) -> Planet:
     height, thickness, sea = _heights(seed, mesh, shaped, age, boundary, settings)
     return Planet(seed=seed, mesh=mesh, plate=plate, kind=shaped.kind, thickness_m=thickness, age_myr=age, height_m=height, sea_level_m=sea,
                   boundary_face=boundary.face, boundary_kind=boundary.kind, opening_m_per_yr=boundary.opening,
-                  sliding_m_per_yr=boundary.sliding, settings=settings)
+                  sliding_m_per_yr=boundary.sliding, rotation_rad_per_yr=omega, settings=settings)
 
 
 def _onto(mesh, reference, plate):
