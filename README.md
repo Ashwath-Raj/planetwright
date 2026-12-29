@@ -35,6 +35,13 @@ To trace the coasts, run `planetwright 7 --coasts`. This also writes `coasts.geo
 in longitude and latitude. Each line follows the edges of the land cells. At the edge of the map it stops and
 resumes on the other side. Changing `--width` only changes the pictures. Use `--level` for a finer coastline.
 
+To build a range of seeds, use `planetwright 7 --end-seed 9`. Both endpoints are included.
+Each planet gets its usual `planet-SEED` folder. With multiple seeds, `--out planets`
+puts those folders inside `planets/`; for a single seed, `--out` still names the exact
+output folder (including when the endpoints are equal). If a seed is refused, the
+command stops with exit code 1, retaining the completed planets and leaving later
+seeds unbuilt. Invalid inputs stop with exit code 2.
+
 ## Change the planet
 
 Every number is in [earthlike.json](src/planetwright/data/earthlike.json). Write a file with only what you want to
