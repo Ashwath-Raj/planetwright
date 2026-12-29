@@ -1,0 +1,26 @@
+name: A planet looks wrong or something broke
+description: Show what happened and how to reproduce it.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What did you expect instead? A picture or error message can help.
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command or steps, including the seed and level
+      placeholder: planetwright 7 --level 7
+  - type: textarea
+    id: settings
+    attributes:
+      label: Which settings did you change?
+      description: Skip this if you used the defaults.
+  - type: textarea
+    id: packages
+    attributes:
+      label: Installed packages
+      description: Paste the output of `python -m pip list` from the environment where you ran Planetwright.
+      render: text

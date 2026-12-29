@@ -1,0 +1,10 @@
+name: Suggest an idea
+description: Tell us what you would like to do with Planetwright.
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do?
+      description: Give an example of how the change would help.
+    validations:
+      required: true
