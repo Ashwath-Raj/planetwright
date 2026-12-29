@@ -67,3 +67,50 @@ def test_command_explains_what_went_wrong(tmp_path, capsys):
     assert main(common + [str(tmp_path/"slip.json")]) == 2 and "unknown setting" in capsys.readouterr().err
     assert main(common + [str(tmp_path/"none.json")]) == 2
     assert not (tmp_path/"p").exists()
+
+
+def test_command_seed_range(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert main(["7", "--end-seed", "8", "--level", "3", "--width", "32"]) == 0
+    for seed in (7, 8):
+        out = tmp_path / f"planet-{seed}"
+        summary = json.loads((out / "summary.json").read_text())
+        assert summary["seed"] == seed
+        assert sorted(p.name for p in out.iterdir()) == ["globe.png", "height.png", "map.png", "planet.npz", "summary.json"]
+    assert main(["7", "--level", "3", "--width", "32", "--out", "single"]) == 0
+    assert json.loads((tmp_path / "single" / "summary.json").read_text())["digest"] == json.loads((tmp_path / "planet-7" / "summary.json").read_text())["digest"]
+
+
+def test_command_range_output_and_refusal(tmp_path, monkeypatch, capsys):
+    from planetwright import Refused
+    from planetwright import cli
+
+    original = cli.build_planet
+    def build(seed, *args):
+        if seed == 8:
+            raise Refused("fixture refusal")
+        return original(seed, *args)
+
+    monkeypatch.setattr(cli, "build_planet", build)
+    assert main(["7", "--end-seed", "9", "--level", "3", "--width", "32", "--out", str(tmp_path)]) == 1
+    assert (tmp_path / "planet-7" / "summary.json").exists()
+    assert not (tmp_path / "planet-8").exists()
+    assert not (tmp_path / "planet-9").exists()
+    assert "Seed 8 makes no planet" in capsys.readouterr().err
+
+
+def test_command_rejects_descending_range(tmp_path, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["9", "--end-seed", "7", "--out", str(tmp_path / "unused")])
+    assert exc.value.code == 2
+    assert "0 <= seed <= end-seed" in capsys.readouterr().err
+    assert not (tmp_path / "unused").exists()
+
+
+def test_command_explicit_range_parent(tmp_path):
+    out = tmp_path / "planets"
+    assert main(["7", "--end-seed", "8", "--out", str(out), "--level", "3", "--width", "32"]) == 0
+    assert sorted(p.name for p in out.iterdir()) == ["planet-7", "planet-8"]
+    same = tmp_path / "same"
+    assert main(["7", "--end-seed", "7", "--out", str(same), "--level", "3", "--width", "32"]) == 0
+    assert (same / "summary.json").exists()

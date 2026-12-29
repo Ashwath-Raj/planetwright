@@ -31,6 +31,13 @@ About ten seconds later there is a folder `planet-7` with:
 Change the number for another planet. `planetwright 7 --level 7` gives the same planet in finer detail, and
 `planetwright --help` lists the rest.
 
+To build a range of seeds, use `planetwright 7 --end-seed 9`. Both endpoints are included.
+Each planet gets its usual `planet-SEED` folder. With multiple seeds, `--out planets`
+puts those folders inside `planets/`; for a single seed, `--out` still names the exact
+output folder (including when the endpoints are equal). If a seed is refused, the
+command stops with exit code 1, retaining the completed planets and leaving later
+seeds unbuilt. Invalid inputs stop with exit code 2.
+
 ## Change the planet
 
 Every number is in [earthlike.json](src/planetwright/data/earthlike.json). Write a file with only what you want to
