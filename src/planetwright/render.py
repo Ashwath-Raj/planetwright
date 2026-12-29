@@ -60,6 +60,33 @@ def picture(planet, directions) -> np.ndarray:
     return np.clip(colour, 0.0, 255.0).astype(np.uint8)
 
 
+def seafloor_age_picture(planet, directions):
+    """Colour sea-floor age from red (new) to blue (old), with grey where no age exists.
+
+    Preserve the nearest cell's sea-floor mask, and blend only finite ages at
+    the three nearest cells. Otherwise a single continental neighbour would
+    erase a coastal sea-floor pixel, or blending would paint onto the continent.
+    Return the picture and the maximum age used for its colour scale, in Myr.
+    """
+    ages = planet.age_myr
+    finite = np.isfinite(ages)
+    oldest = float(ages[finite].max()) if finite.any() else 0.0
+    flat = directions.reshape(-1, 3)
+    seen = np.isfinite(flat).all(axis=1)
+    distance, cell = cKDTree(planet.mesh.points).query(flat[seen], k=3)
+    known = finite[cell]
+    weight = np.where(known, 1.0/np.maximum(distance, 1e-9)**2, 0.0)
+    # Choose the valid pixels before division: their nearest cell is finite.
+    ocean = known[:, 0]
+    mean = (np.where(known, ages[cell], 0.0)*weight)[ocean].sum(axis=1)/weight[ocean].sum(axis=1)
+    fraction = np.clip(mean/oldest, 0.0, 1.0) if oldest else np.zeros_like(mean)
+    # Chosen visual colours, not geological parameters.
+    young, old = np.array([220., 60., 40.]), np.array([30., 80., 180.])
+    colour = np.full((len(flat), 3), 220, dtype=np.uint8)
+    colour[np.flatnonzero(seen)[ocean]] = np.round(young + fraction[:, None]*(old - young)).astype(np.uint8)
+    return colour.reshape(*directions.shape[:-1], 3), oldest
+
+
 def height_map(planet, width: int):
     """A 16-bit grey map of height, and the heights in m above the sea that black and white stand for."""
     height = sample(planet, map_directions(width))
