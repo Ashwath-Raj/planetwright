@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 from importlib import resources
 from pathlib import Path
 
@@ -28,8 +29,70 @@ def load_settings(source=None) -> dict:
     return settings
 
 
+# Signed offsets and fitted coefficients have no preferred sign. Zero amplitudes
+# turn the corresponding relief off. All other scales and counts must be positive.
+_SIGNED = {"reference_depletion", "trench_below_m", "level_below_reference_m", "level_m",
+           "slope", "crust_density_slope_kg_m3_per_km", "correction_kg_m3"}
+_ZERO_OK = {"amplitude", "amplitude_rad", "ceiling_m", "threshold_m_per_yr", "scale", "rms_m",
+            "heat_w_m3", "heat_lower_crust_w_m3", "least_gain_m", "thickness_sd_m", "phi0"}
+_COUNTS = {"large_count", "small_count", "count", "waves", "placement_tries", "draw_budget",
+           "candidates", "lowest_degree", "highest_degree"}
+
+
+def _number(value, name):
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise ValueError(f"{name} must be a finite number")
+
+
+def _check_numbers(group, prefix=""):
+    for key, value in group.items():
+        name = prefix + key
+        if isinstance(value, dict):
+            _check_numbers(value, name + ".")
+        elif isinstance(value, list):
+            if key == "age_classes":
+                if not value:
+                    raise ValueError(f"{name} needs at least one class")
+                for i, item in enumerate(value):
+                    if not isinstance(item, dict) or not {"share", "mid_age_myr"} <= item.keys():
+                        raise ValueError(f"{name}[{i}] needs share and mid_age_myr")
+                    for field in ("share", "mid_age_myr"):
+                        _number(item[field], f"{name}[{i}].{field}")
+                    _check_numbers(item, f"{name}[{i}].")
+                continue
+            size = {"table_m": 3, "fit_range_m": 2, "coefficients": 8}.get(key)
+            if size and len(value) != size:
+                raise ValueError(f"{name} needs exactly {size} numbers")
+            for i, item in enumerate(value):
+                _number(item, f"{name}[{i}]")
+            # Quantiles are signed heights. Regression coefficients are signed too.
+            if key == "quantiles_m" and (len(value) < 2 or value != sorted(value)):
+                raise ValueError(f"{name} needs at least two heights in increasing order (ties allowed)")
+            if key in ("table_m", "fit_range_m") and not 0 < value[0] < value[1]:
+                raise ValueError(f"{name} needs positive increasing bounds")
+            if key == "table_m" and not 0 < value[2] <= value[1] - value[0]:
+                raise ValueError(f"{name}[2] must be positive and fit within the table")
+        elif not isinstance(value, str):
+            _number(value, name)
+            if key in _COUNTS and not float(value).is_integer():
+                raise ValueError(f"{name} must be a whole number")
+            if key in _SIGNED:
+                continue
+            if key in _ZERO_OK:
+                if value < 0:
+                    raise ValueError(f"{name} must be nonnegative")
+            elif value <= 0:
+                raise ValueError(f"{name} must be positive")
+            if key in ("share", "part", "phi0") and value > 1:
+                raise ValueError(f"{name} cannot exceed 1")
+    for low, high in (("lowest", "highest"), ("lowest_degree", "highest_degree")):
+        if low in group and group[low] > group[high]:
+            raise ValueError(f"{prefix}{high} must be at least {prefix}{low}")
+
+
 def _check_settings(settings):
     """Reject combinations that no choice of seed can fix, before building the mesh."""
+    _check_numbers(settings)
     plates = settings["plates"]
     # The small-plate sampler draws all but the last plate, then gives it the remaining area.
     for key, minimum in (("large_count", 1), ("small_count", 2)):
