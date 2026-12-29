@@ -34,13 +34,15 @@ def load_settings(source=None) -> dict:
 _SIGNED = {"reference_depletion", "trench_below_m", "level_below_reference_m", "level_m",
            "slope", "crust_density_slope_kg_m3_per_km", "correction_kg_m3"}
 _ZERO_OK = {"amplitude", "amplitude_rad", "ceiling_m", "threshold_m_per_yr", "scale", "rms_m",
-            "heat_w_m3", "heat_lower_crust_w_m3", "least_gain_m", "thickness_sd_m", "phi0"}
+            "heat_w_m3", "heat_lower_crust_w_m3", "least_gain_m", "thickness_sd_m", "phi0",
+            # Zero leaves the plateaus, the trenches or the extra crust of the arcs out.
+            "sea_floor.plateaus.count", "sea_floor.plateaus.height_m", "belts.trench.depth_m", "belts.arc.thickness_m"}
 _COUNTS = {"large_count", "small_count", "count", "waves", "placement_tries", "draw_budget",
            "candidates", "lowest_degree", "highest_degree"}
 
 
 def _number(value, name):
-    if type(value) not in (int, float) or not math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise ValueError(f"{name} must be a finite number")
 
 
@@ -78,7 +80,7 @@ def _check_numbers(group, prefix=""):
                 raise ValueError(f"{name} must be a whole number")
             if key in _SIGNED:
                 continue
-            if key in _ZERO_OK:
+            if key in _ZERO_OK or name in _ZERO_OK:
                 if value < 0:
                     raise ValueError(f"{name} must be nonnegative")
             elif value <= 0:

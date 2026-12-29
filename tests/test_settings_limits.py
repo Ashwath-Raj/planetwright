@@ -1,8 +1,9 @@
 import math
 
+import numpy as np
 import pytest
 
-from planetwright import default_settings, load_settings
+from planetwright import build_planet, default_settings, load_settings
 
 
 def leaves(value, path=()):
@@ -45,3 +46,17 @@ def test_numeric_settings(bad):
 def test_bad_scales_and_lists(changes, name):
     with pytest.raises(ValueError, match=name):
         load_settings(changes)
+
+
+def test_numpy_float_is_a_number():
+    assert load_settings({"relief": {"half_km": np.float64(90.0)}})["relief"]["half_km"] == 90.0
+
+
+@pytest.mark.parametrize("changes", [
+    {"sea_floor": {"plateaus": {"count": 0}}},
+    {"sea_floor": {"plateaus": {"height_m": 0}}},
+    {"belts": {"trench": {"depth_m": 0}}},
+    {"belts": {"arc": {"thickness_m": 0}}},
+])
+def test_zero_leaves_a_feature_out(changes):
+    assert np.isfinite(build_planet(8, level=3, settings=changes).elevation_m).all()
