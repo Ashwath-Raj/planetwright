@@ -131,3 +131,25 @@ def write_pgm(path, pixels) -> None:
     with open(path, "wb") as out:
         out.write(f"P5\n{columns} {rows}\n65535\n".encode("ascii"))
         out.write(pixels.astype(">u2", copy=False).tobytes())
+
+
+# Chosen for contrast with the terrain: closing, sliding and opening.
+_EDGE_COLOURS = {-1: (220, 30, 50), 0: (255, 215, 0), 1: (0, 230, 230)}
+
+
+def plate_map(planet, width: int) -> np.ndarray:
+    """A longitude and latitude map with plate edges in red, gold and cyan."""
+    image = picture(planet, map_directions(width))
+    height = len(image)
+    ends = planet.mesh.face_corners[planet.boundary_face]
+    for (a, b), kind in zip(planet.mesh.corners[ends], planet.boundary_kind):
+        lon = np.unwrap(np.arctan2([a[1], b[1]], [a[0], b[0]]))
+        lat = np.arcsin(np.clip([a[2], b[2]], -1, 1))
+        x = (lon/(2*np.pi) + 0.5)*width
+        y = (0.5 - lat/np.pi)*height
+        steps = int(np.ceil(max(abs(x[1] - x[0]), abs(y[1] - y[0]))))
+        # Draw on the short side of the date line, wrapping columns only.
+        cols = np.floor(np.linspace(*x, steps + 1)).astype(int) % width
+        rows = np.floor(np.linspace(*y, steps + 1)).astype(int).clip(0, height - 1)
+        image[rows, cols] = _EDGE_COLOURS[kind]
+    return image
