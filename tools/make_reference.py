@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
 
     old = json.loads(REFERENCE.read_text(encoding="utf-8")).get("planets", {}) if REFERENCE.exists() else {}
     planets = {seed: planet(seed) for seed in SEEDS}
-    lines = [f"{seed}: {moved(old[seed], planets[seed])}" for seed in SEEDS
+    lines = [f"{seed}: {moved(old[seed], planets[seed]) if seed in old else 'new'}" for seed in SEEDS
              if seed not in old or moved(old[seed], planets[seed])]
     if args.list:
         print("\n".join(lines) if lines else "")
