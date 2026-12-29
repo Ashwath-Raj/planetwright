@@ -30,3 +30,7 @@ done.
 Please comment on a job before you start, so that two people don't do the same one. For anything that isn't listed, open
 an issue first and describe your idea. That matters most for erosion, rivers and climate, which are large and touch
 everything else.
+
+Reviews of other people's changes are welcome. Please say what you ran and what you saw, so that anyone can repeat it.
+If a job has had no update for 7 days, it is open to others again. We may also finish a job ourselves if we need it
+sooner, and we'll say so on its page first.
