@@ -22,6 +22,19 @@ def map_directions(width: int) -> np.ndarray:
     return np.stack([np.cos(lat)*np.cos(lon), np.cos(lat)*np.sin(lon), np.sin(lat)], axis=-1)
 
 
+def sinusoidal_directions(width: int) -> np.ndarray:
+    """Equal-area sinusoidal map, north up, with nan beyond the curved edges."""
+    height = width//2
+    x = (np.arange(width) + 0.5)/width*2.0*np.pi - np.pi
+    lat = np.pi/2.0 - (np.arange(height) + 0.5)/height*np.pi
+    x, lat = np.meshgrid(x, lat)
+    # A parallel is cos(latitude) times as long as the equator.
+    lon = x/np.cos(lat)
+    directions = np.stack([np.cos(lat)*np.cos(lon), np.cos(lat)*np.sin(lon), np.sin(lat)], axis=-1)
+    directions[np.abs(lon) > np.pi] = np.nan
+    return directions
+
+
 def globe_directions(size: int, longitude: float = 0.0, latitude: float = 20.0) -> np.ndarray:
     """The direction of each pixel of a globe seen from far above a place; nan outside the globe."""
     axis = (np.arange(size) + 0.5)/size*2.1 - 1.05
