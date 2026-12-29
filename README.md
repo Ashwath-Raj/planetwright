@@ -20,11 +20,6 @@ planetwright 7
 
 About ten seconds later there is a folder `planet-7` with:
 
-To add a plate boundary map, an equal-area map and a 16-bit height file, use
-`planetwright 8 --plates --sinusoidal --pgm`. These write `plates.png`, `sinusoidal.png` and `height.pgm`.
-Set the centre of the globe with `--longitude 45 --latitude -20` for 45° east and 20° south.
-Latitude must be between −90 and 90. The default view is 0° east and 20° north.
-
 | File | What it holds |
 |---|---|
 | `map.png` | a map of the whole planet |
@@ -41,12 +36,27 @@ To trace the coasts, run `planetwright 7 --coasts`. This also writes `coasts.geo
 in longitude and latitude. Each line follows the edges of the land cells. At the edge of the map it stops and
 resumes on the other side. Changing `--width` only changes the pictures. Use `--level` for a finer coastline.
 
+To add a plate boundary map, an equal-area map and a 16-bit height file, use
+`planetwright 7 --plates --sinusoidal --pgm`. These write `plates.png`, `sinusoidal.png` and `height.pgm`; see
+[PLATE_MAP.md](docs/PLATE_MAP.md), [SINUSOIDAL.md](docs/SINUSOIDAL.md) and [PGM.md](docs/PGM.md).
+Set the centre of the globe with `--longitude 45 --latitude -20` for 45° east and 20° south.
+Latitude must be between −90 and 90. The default view is 0° east and 20° north.
+
 To build a range of seeds, use `planetwright 7 --end-seed 9`. Both endpoints are included.
 Each planet gets its usual `planet-SEED` folder. With multiple seeds, `--out planets`
 puts those folders inside `planets/`; for a single seed, `--out` still names the exact
 output folder (including when the endpoints are equal). If a seed is refused, the
 command stops with exit code 1, retaining the completed planets and leaving later
 seeds unbuilt. Invalid inputs stop with exit code 2.
+
+## Turn a planet in your browser
+
+Open [tools/globe.html](tools/globe.html) from a local checkout in a modern
+browser. Choose the planet's `map.png` or try `docs/images/planet-7-map.png`.
+Drag the globe or focus it and use the arrow keys. Reset view returns to
+longitude 0°, latitude 20°. The page reads the map locally and needs no server.
+Use the plain longitude and latitude map, since an equal-area map will distort
+the poles.
 
 ## Change the planet
 
@@ -120,12 +130,3 @@ was rewritten from.
 
 The code is under the [MIT licence](LICENSE). One data file is by others and under CC BY 4.0: see
 [THIRD_PARTY.md](THIRD_PARTY.md).
-
-## Turn a planet in your browser
-
-Open [tools/globe.html](tools/globe.html) from a local checkout in a modern
-browser. Choose the planet's `map.png` or try `docs/images/planet-7-map.png`.
-Drag the globe or focus it and use the arrow keys. Reset view returns to
-longitude 0°, latitude 20°. The page reads the map locally and needs no server.
-Use the plain longitude and latitude map, since an equal-area map will distort
-the poles.
