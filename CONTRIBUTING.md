@@ -13,6 +13,10 @@ python -m pytest
 The tests take about a minute. `python -m pytest --all-seeds` also checks all 20 reference planets and takes about
 three minutes.
 
+When a change moves planets, run `python tools/earth_table.py` with the exact dependencies and compare the
+table with the README. For a smaller experiment try `python tools/earth_table.py --settings custom.json --seeds 8 12`.
+The range check uses the unrounded medians.
+
 ## Rules for changes
 
 - **A change that moves planets must say so.** Any change to the order of random draws, or to arithmetic, can change
