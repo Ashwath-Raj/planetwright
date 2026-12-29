@@ -108,3 +108,13 @@ def write_png(path, pixels) -> None:
     header = struct.pack(">IIBBBBB", pixels.shape[1], pixels.shape[0], 16 if grey else 8, 0 if grey else 2, 0, 0, 0)
     with open(path, "wb") as out:
         out.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(data, 6)) + chunk(b"IEND", b""))
+
+
+def write_pgm(path, pixels) -> None:
+    """Write height_map's grey values as a binary 16-bit PGM (Netpbm P5)."""
+    if pixels.ndim != 2 or pixels.dtype != np.uint16 or not pixels.size:
+        raise ValueError("a height map needs a non-empty grid of 16-bit grey values")
+    rows, columns = pixels.shape
+    with open(path, "wb") as out:
+        out.write(f"P5\n{columns} {rows}\n65535\n".encode("ascii"))
+        out.write(pixels.astype(">u2", copy=False).tobytes())
