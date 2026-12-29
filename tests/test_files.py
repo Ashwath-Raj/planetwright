@@ -145,3 +145,21 @@ def test_command_explicit_range_parent(tmp_path):
     same = tmp_path / "same"
     assert main(["7", "--end-seed", "7", "--out", str(same), "--level", "3", "--width", "32"]) == 0
     assert (same / "summary.json").exists()
+
+def test_optional_maps_and_globe(tmp_path):
+    args = ["8", "--level", "3", "--width", "64", "--out", str(tmp_path)]
+    assert main(args) == 0
+    original = (tmp_path/"globe.png").read_bytes()
+    assert main(args + ["--plates", "--sinusoidal", "--pgm", "--longitude", "45", "--latitude", "-20"]) == 0
+    for name in ("plates.png", "sinusoidal.png"):
+        assert (tmp_path/name).read_bytes().startswith(b"\x89PNG")
+    assert (tmp_path/"height.pgm").read_bytes().startswith(b"P5\n64 32\n65535\n")
+    assert (tmp_path/"globe.png").read_bytes() != original
+
+
+@pytest.mark.parametrize("angle", ["-91", "90.1", "nan"])
+def test_invalid_latitude(angle, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["8", "--latitude", angle])
+    assert exc.value.code == 2
+    assert "latitude" in capsys.readouterr().err
