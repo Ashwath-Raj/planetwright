@@ -88,6 +88,47 @@ def test_levels_share_their_plates():
     assert np.array_equal(coarse.plate, fine.plate[:coarse.mesh.cells])
 
 
+def test_save_and_load_give_back_the_same_planet(tmp_path):
+    from planetwright import load_planet, render
+    from planetwright.coasts import coastlines
+
+    planet = build_planet(8, level=4)
+    path = tmp_path/"planet.npz"
+    planet.save(path)
+    with np.load(path) as saved:
+        assert int(saved["format_version"]) == 2
+        assert np.array_equal(saved["height_m"], planet.height_m)
+        assert float(saved["sea_level_m"]) == planet.sea_level_m
+        assert np.array_equal(saved["rotation_rad_per_yr"], planet.rotation_rad_per_yr)
+    loaded = load_planet(path)
+    assert loaded.digest() == planet.digest()
+    assert loaded.seed == planet.seed and loaded.mesh.level == planet.mesh.level
+    assert loaded.mesh.radius_m == planet.mesh.radius_m
+    assert np.array_equal(loaded.rotation_rad_per_yr, planet.rotation_rad_per_yr)
+    assert np.array_equal(loaded.elevation_m, planet.elevation_m)
+    assert loaded.settings == planet.settings
+    directions = render.map_directions(64)
+    assert np.array_equal(render.picture(planet, directions), render.picture(loaded, directions))
+    grey, low, high = render.height_map(planet, 64)
+    loaded_grey, loaded_low, loaded_high = render.height_map(loaded, 64)
+    assert np.array_equal(grey, loaded_grey) and (low, high) == (loaded_low, loaded_high)
+    assert coastlines(loaded) == coastlines(planet)
+
+
+def test_each_plate_has_a_rotation(planet):
+    assert planet.rotation_rad_per_yr.shape == (len(np.unique(planet.plate)), 3)
+    assert np.isfinite(planet.rotation_rad_per_yr).all()
+
+
+def test_loading_an_older_file_explains_the_problem(tmp_path):
+    from planetwright import load_planet
+
+    path = tmp_path/"old.npz"
+    np.savez_compressed(path, seed=8, level=4, radius_m=1.0, plate=np.zeros(1, dtype=np.int64))
+    with pytest.raises(ValueError, match="older version"):
+        load_planet(path)
+
+
 def test_more_water_less_land(planet):
     wetter = build_planet(8, level=5, settings={"planet": {"ocean_volume_m3": 1.6e18}})
     assert wetter.summary()["land_share"] < planet.summary()["land_share"]

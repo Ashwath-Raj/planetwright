@@ -58,13 +58,16 @@ planet that breaks them, such as one with half of Earth's water, is refused with
 ## Use it from Python
 
 ```python
-from planetwright import build_planet
+from planetwright import build_planet, load_planet
 
 planet = build_planet(seed=7, level=6)
 planet.elevation_m        # one height above the sea for each cell, in metres
 planet.mesh.points        # each cell's direction from the planet's centre
 planet.plate, planet.kind, planet.age_myr, planet.thickness_m
+planet.rotation_rad_per_yr  # each plate's rotation, in radians a year
 planet.summary()
+
+loaded = load_planet("planet-7/planet.npz")   # the same planet: loaded.digest() == planet.digest()
 ```
 
 ## How like Earth is it?
