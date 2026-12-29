@@ -20,6 +20,11 @@ planetwright 7
 
 About ten seconds later there is a folder `planet-7` with:
 
+To add a plate boundary map, an equal-area map and a 16-bit height file, use
+`planetwright 8 --plates --sinusoidal --pgm`. These write `plates.png`, `sinusoidal.png` and `height.pgm`.
+Set the centre of the globe with `--longitude 45 --latitude -20` for 45° east and 20° south.
+Latitude must be between −90 and 90. The default view is 0° east and 20° north.
+
 | File | What it holds |
 |---|---|
 | `map.png` | a map of the whole planet |

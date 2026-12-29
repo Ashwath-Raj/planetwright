@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -19,8 +20,17 @@ def main(argv=None) -> int:
     parser.add_argument("--out", type=Path, help="output folder for one seed, or parent folder for a range (default: planet-SEED per seed)")
     parser.add_argument("--width", type=int, default=2048, help="the maps' width in pixels (default 2048)")
     parser.add_argument("--coasts", action="store_true", help="write the outline of coasts to coasts.geojson")
+    parser.add_argument("--plates", action="store_true", help="write plates.png with plate boundaries")
+    parser.add_argument("--sinusoidal", action="store_true", help="write the equal-area sinusoidal.png")
+    parser.add_argument("--pgm", action="store_true", help="write height.pgm with the same samples as height.png")
+    parser.add_argument("--longitude", type=float, default=0.0, help="globe centre in degrees east")
+    parser.add_argument("--latitude", type=float, default=20.0, help="globe centre in degrees north")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
+    if not -90 <= args.latitude <= 90:
+        parser.error("latitude must be between -90 and 90 degrees")
+    if not math.isfinite(args.longitude):
+        parser.error("longitude must be finite")
     if args.width < 16:
         parser.error("the width must be at least 16 pixels")
     end = args.seed if args.end_seed is None else args.end_seed
@@ -49,7 +59,7 @@ def build_one(seed: int, args: argparse.Namespace, out: Path) -> int:
 
     out.mkdir(parents=True, exist_ok=True)
     render.write_png(out/"map.png", render.picture(planet, render.map_directions(args.width)))
-    render.write_png(out/"globe.png", render.picture(planet, render.globe_directions(args.width//2)))
+    render.write_png(out/"globe.png", render.picture(planet, render.globe_directions(args.width//2, args.longitude, args.latitude)))
     grey, low, high = render.height_map(planet, args.width)
     render.write_png(out/"height.png", grey)
     age_picture, oldest = render.seafloor_age_picture(planet, render.map_directions(args.width))
@@ -61,6 +71,15 @@ def build_one(seed: int, args: argparse.Namespace, out: Path) -> int:
     (out/"summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print("Land covers %.0f%% of it, and its highest cell stands %.0f m above the sea." % (100*summary["land_share"], summary["highest_m"]))
     files = "map.png, globe.png, height.png, seafloor-age.png, planet.npz"
+    if args.plates:
+        render.write_png(out/"plates.png", render.plate_map(planet, args.width))
+        files += ", plates.png"
+    if args.sinusoidal:
+        render.write_png(out/"sinusoidal.png", render.picture(planet, render.sinusoidal_directions(args.width)))
+        files += ", sinusoidal.png"
+    if args.pgm:
+        render.write_pgm(out/"height.pgm", grey)
+        files += ", height.pgm"
     if args.coasts:
         (out/"coasts.geojson").write_text(json.dumps(coastlines(planet), allow_nan=False) + "\n", encoding="utf-8")
         files += ", coasts.geojson"
