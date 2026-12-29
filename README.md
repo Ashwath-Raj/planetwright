@@ -115,3 +115,12 @@ was rewritten from.
 
 The code is under the [MIT licence](LICENSE). One data file is by others and under CC BY 4.0: see
 [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Turn a planet in your browser
+
+Open [tools/globe.html](tools/globe.html) from a local checkout in a modern
+browser. Choose the planet's `map.png` or try `docs/images/planet-7-map.png`.
+Drag the globe or focus it and use the arrow keys. Reset view returns to
+longitude 0°, latitude 20°. The page reads the map locally and needs no server.
+Use the plain longitude and latitude map, since an equal-area map will distort
+the poles.

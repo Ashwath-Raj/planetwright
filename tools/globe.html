@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planetwright globe</title>
+<style>
+  body { margin: 2rem auto; padding: 0 1rem; text-align: center; color: #d7e6ea;
+         background: #091422; font: 1rem/1.5 system-ui, sans-serif; }
+  canvas { display: block; width: min(94%, 62vh, 640px); margin: 1rem auto;
+           touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  button, input::file-selector-button { padding: .5rem 1rem; border-radius: .4rem;
+           background: #a7e6db; color: #091422; border: 0; cursor: pointer; }
+</style>
+<h1>Planetwright globe</h1>
+<label>Open map.png <input type="file" accept="image/png"></label>
+<p role="status">Choose a longitude and latitude map from your planet folder.</p>
+<canvas width="512" height="512" tabindex="0" aria-label="Globe. Drag or use arrow keys to rotate."></canvas>
+<button type="button">Reset view</button>
+<script>
+  const canvas = document.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  const statusLine = document.querySelector("p");
+  const size = canvas.width;
+  const frame = ctx.createImageData(size, size);
+  const radians = Math.PI / 180;
+  let map, longitude = 0, latitude = 20;
+
+  function draw() {
+    if (!map) return;
+    const c = Math.cos(latitude * radians), s = Math.sin(latitude * radians);
+    // Invert the orthographic projection used by globe_directions in render.py.
+    for (let j = 0; j < size; j++) {
+      const y = 1 - (2 * j + 1) / size;
+      for (let i = 0; i < size; i++) {
+        const x = (2 * i + 1) / size - 1;
+        const depth = 1 - x*x - y*y;
+        if (depth < 0) continue;
+        const z = Math.sqrt(depth);
+        const lon = longitude * radians + Math.atan2(x, z*c - y*s);
+        const lat = Math.asin(Math.max(-1, Math.min(1, y*c + z*s)));
+        const col = Math.floor((1.5 + lon / (2 * Math.PI)) * map.width) % map.width;
+        const row = Math.min(map.height - 1, Math.floor((0.5 - lat / Math.PI) * map.height));
+        const source = 4 * (row * map.width + col), target = 4 * (j * size + i);
+        for (let k = 0; k < 3; k++) frame.data[target+k] = map.data[source+k] * (0.65 + 0.35*z);
+        frame.data[target+3] = 255;
+      }
+    }
+    ctx.putImageData(frame, 0, 0);
+    statusLine.textContent = "Drag or use arrow keys · Longitude " + Math.round(longitude)
+      + "° · Latitude " + Math.round(latitude) + "°";
+  }
+
+  document.querySelector("input").onchange = async event => {
+    const input = event.target, file = input.files[0];
+    if (!file) return;
+    try {
+      const image = await createImageBitmap(file);
+      if (file !== input.files[0]) { image.close(); return; }
+      const source = document.createElement("canvas");
+      source.width = image.width;
+      source.height = image.height;
+      const pixels = source.getContext("2d");
+      pixels.drawImage(image, 0, 0);
+      image.close();
+      map = pixels.getImageData(0, 0, source.width, source.height);
+      draw();
+    } catch {
+      statusLine.textContent = "Could not read the image. Choose a map.png file.";
+    }
+  };
+
+  function turn(dx, dy) {
+    longitude = ((longitude + dx) % 360 + 540) % 360 - 180;
+    latitude = Math.max(-90, Math.min(90, latitude + dy));
+    draw();
+  }
+  let last;
+  canvas.onpointerdown = event => {
+    canvas.setPointerCapture(event.pointerId);
+    last = event;
+  };
+  canvas.onpointermove = event => {
+    if (!canvas.hasPointerCapture(event.pointerId)) return;
+    const scale = 180 / canvas.clientWidth;
+    turn((last.clientX - event.clientX) * scale, (event.clientY - last.clientY) * scale);
+    last = event;
+  };
+  canvas.onkeydown = event => {
+    const movement = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] };
+    if (!movement[event.key]) return;
+    event.preventDefault();
+    turn(...movement[event.key]);
+  };
+  document.querySelector("button").onclick = () => { longitude = 0; latitude = 20; draw(); };
+</script>
+</html>
