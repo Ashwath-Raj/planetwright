@@ -82,6 +82,13 @@ def test_same_seed_same_planet_and_other_seed_other_planet(planet):
     assert build_planet(8, level=5).digest() == planet.digest() != build_planet(9, level=5).digest()
 
 
+def test_numpy_integers_give_the_same_planet(planet):
+    other = build_planet(np.int64(8), level=np.uint32(5))
+    assert type(other.seed) is int and type(other.mesh.level) is int
+    assert other.digest() == planet.digest()
+    assert stream(np.uint64(8), "plates").random() == stream(8, "plates").random()
+
+
 def test_levels_share_their_plates():
     # The first cells of a finer mesh are the cells of the coarser one.
     coarse, fine = build_planet(8, level=4), build_planet(8, level=5)
@@ -97,6 +104,7 @@ def test_save_and_load_give_back_the_same_planet(tmp_path):
     planet.save(path)
     with np.load(path) as saved:
         assert int(saved["format_version"]) == 2
+        assert saved["seed"].dtype.kind in "iu"
         assert np.array_equal(saved["height_m"], planet.height_m)
         assert float(saved["sea_level_m"]) == planet.sea_level_m
         assert np.array_equal(saved["rotation_rad_per_yr"], planet.rotation_rad_per_yr)
@@ -113,6 +121,18 @@ def test_save_and_load_give_back_the_same_planet(tmp_path):
     loaded_grey, loaded_low, loaded_high = render.height_map(loaded, 64)
     assert np.array_equal(grey, loaded_grey) and (low, high) == (loaded_low, loaded_high)
     assert coastlines(loaded) == coastlines(planet)
+
+
+def test_seed_larger_than_uint64_round_trips_without_pickle(tmp_path):
+    from planetwright import load_planet
+
+    planet = build_planet(2**70, level=3)
+    path = tmp_path/"large-seed.npz"
+    planet.save(path)
+    with np.load(path, allow_pickle=False) as saved:
+        assert int(saved["seed"]) == 2**70
+    loaded = load_planet(path)
+    assert loaded.seed == 2**70 and loaded.digest() == planet.digest()
 
 
 def test_each_plate_has_a_rotation(planet):
@@ -175,7 +195,10 @@ def test_bad_settings_are_errors(changes, message):
         load_settings(changes)
 
 
-@pytest.mark.parametrize("seed, level", [(-1, 4), (1.5, 4), (True, 4), (1, 2), (1, "6")])
+@pytest.mark.parametrize("seed, level", [
+    (-1, 4), (1.5, 4), (9.0, 4), (True, 4), (np.bool_(True), 4), ("9", 4),
+    (1, 2), (1, "6"), (1, 4.0), (1, True), (1, np.bool_(True)), (1, np.int64(10)),
+])
 def test_bad_seeds_and_levels_are_errors(seed, level):
     with pytest.raises(ValueError):
         build_planet(seed, level)
