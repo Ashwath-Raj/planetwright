@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import operator
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -19,10 +20,26 @@ class Refused(ValueError):
     """The rules could not make a planet from this seed and these settings. Nothing is repaired: try another seed."""
 
 
+def whole_number(value) -> int | None:
+    """Accept integer indices, including NumPy integers, but never booleans."""
+    if isinstance(value, (bool, np.bool_)):
+        return None
+    try:
+        return operator.index(value)
+    except TypeError:
+        return None
+
+
+def checked_seed(seed) -> int:
+    seed = whole_number(seed)
+    if seed is None or seed < 0:
+        raise ValueError("a seed must be a whole number, zero or more")
+    return seed
+
+
 def stream(seed: int, name: str) -> np.random.Generator:
     """An independent random stream for one part of the planet, so that changing one part leaves the others alone."""
-    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
-        raise ValueError("a seed must be a whole number, zero or more")
+    seed = checked_seed(seed)
     key = int.from_bytes(hashlib.sha256(name.encode("utf-8")).digest()[:8], "little")
     return np.random.Generator(np.random.PCG64(np.random.SeedSequence([seed, key])))
 

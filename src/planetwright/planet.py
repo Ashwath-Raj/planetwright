@@ -17,7 +17,7 @@ from .crust import shape_crust
 from .mesh import Mesh, unit_mesh
 from .plates import draw_plates
 from .settings import load_settings
-from .sphere import ARC, CONTINENTAL, CONVERGENT, OCEANIC, Refused, arc_km, nearest_face_km, network, reach, wave_field
+from .sphere import ARC, CONTINENTAL, CONVERGENT, OCEANIC, Refused, arc_km, checked_seed, nearest_face_km, network, reach, wave_field, whole_number
 
 REFERENCE_LEVEL = 6                              # plates and continents are laid out here, whatever level is asked for
 _RELIEF_STREAM = (20261111, 7)                   # with the planet's seed, the seed of the relief's waves
@@ -84,7 +84,9 @@ class Planet:
     def save(self, path) -> None:
         """Write everything to one .npz file, which `load_planet` or `numpy.load` reads."""
         m = self.mesh
-        np.savez_compressed(path, format_version=_FILE_FORMAT, seed=self.seed, level=m.level, radius_m=m.radius_m, points=m.points,
+        # Beyond uint64 NumPy would pickle an object array. The reader accepts decimal text too.
+        seed = self.seed if self.seed < 2**64 else str(self.seed)
+        np.savez_compressed(path, format_version=_FILE_FORMAT, seed=seed, level=m.level, radius_m=m.radius_m, points=m.points,
                             area_m2=m.area_m2, faces=m.faces, plate=self.plate, kind=self.kind, thickness_m=self.thickness_m, age_myr=self.age_myr,
                             height_m=self.height_m, sea_level_m=self.sea_level_m, elevation_m=self.elevation_m, boundary_face=self.boundary_face,
                             boundary_kind=self.boundary_kind, opening_m_per_yr=self.opening_m_per_yr, sliding_m_per_yr=self.sliding_m_per_yr,
@@ -128,8 +130,10 @@ def build_planet(seed: int, level: int = 6, settings=None) -> Planet:
     and continents are the same at every level. `settings` is anything `load_settings` takes. Raises `Refused` for the
     rare seed whose draw breaks a rule; nothing is patched up behind your back.
     """
-    if isinstance(level, bool) or not isinstance(level, int) or not 3 <= level <= 9:
+    level = whole_number(level)
+    if level is None or not 3 <= level <= 9:
         raise ValueError("the level must be a whole number from 3 to 9")
+    seed = checked_seed(seed)
     settings = load_settings(settings)
     radius = float(settings["planet"]["radius_m"])
     reference = _unit_mesh(REFERENCE_LEVEL)
