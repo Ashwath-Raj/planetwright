@@ -23,10 +23,34 @@ def load_settings(source=None) -> dict:
     """
     settings = default_settings()
     if source is not None:
-        changes = source if isinstance(source, dict) else json.loads(Path(source).read_text(encoding="utf-8"))
-        settings = _merged(settings, changes, "")
+        if isinstance(source, dict):
+            settings = _merged(settings, source, "")
+        else:
+            changes = _read_changes(source)
+            try:
+                settings = _merged(settings, changes, "")
+            except ValueError as problem:
+                raise ValueError("%s: %s" % (source, problem)) from None
     _check_settings(settings)
     return settings
+
+
+def _read_changes(source) -> dict:
+    """The changes in a settings file, or one clear error naming the file."""
+    path = Path(source)
+    try:
+        # utf-8-sig also reads plain UTF-8, so a byte order mark from a Windows editor is fine.
+        changes = json.loads(path.read_text(encoding="utf-8-sig"))
+    except OSError as problem:
+        raise ValueError("%s: %s" % (path, problem.strerror or problem)) from None
+    except UnicodeDecodeError:
+        raise ValueError("%s: not UTF-8 text" % path) from None
+    except json.JSONDecodeError as problem:
+        raise ValueError("%s: line %d, column %d: %s" % (path, problem.lineno, problem.colno, problem.msg)) from None
+    if not isinstance(changes, dict):
+        raise ValueError("%s: the settings must be a JSON object of groups, not %s"
+                         % (path, "null" if changes is None else type(changes).__name__))
+    return changes
 
 
 # Signed offsets and fitted coefficients have no preferred sign. Zero amplitudes
