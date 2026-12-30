@@ -4,6 +4,8 @@
 
 ### Changes that move planets
 
+- Break ties between plate layouts by keeping the most area on its original plate. This moves 8 of the 20 reference planets in 0.2.0. [#24](https://github.com/shantanu2209/planetwright/issues/24)
+
 ### Saved files
 
 - **Older planet.npz files cannot be opened by load_planet.** Build them again with the original seed, settings and library versions. New files include the sea level, heights and plate rotations needed to load a complete planet. [#28](https://github.com/shantanu2209/planetwright/pull/28)
